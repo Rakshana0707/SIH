@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Tourist Safety System</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .container { max-width: 800px; margin: 50px auto; padding: 20px; background: white; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
+        h1 { color: #333; text-align: center; margin-bottom: 30px; }
+        .nav { display: flex; gap: 20px; margin-bottom: 30px; }
+        .nav button { padding: 10px 20px; border: none; border-radius: 5px; background: #667eea; color: white; cursor: pointer; }
+        .section { display: none; }
+        .section.active { display: block; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: bold; }
+        .form-group input, .form-group textarea { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; }
+        .btn { padding: 12px 24px; background: #28a745; color: white; border: none; border-radius: 5px; cursor: pointer; }
+        .btn:hover { background: #218838; }
+        .alert { padding: 10px; margin: 10px 0; border-radius: 5px; }
+        .alert-success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .alert-danger { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🛡️ Smart Tourist Safety System</h1>
+        
+        <div class="nav">
+            <button onclick="showSection('register')">Register Tourist</button>
+            <button onclick="showSection('track')">Track Location</button>
+            <button onclick="showSection('panic')">Emergency</button>
+        </div>
+
+        <div id="register" class="section active">
+            <h2>Tourist Registration</h2>
+            <form id="registerForm">
+                <div class="form-group">
+                    <label>Full Name:</label>
+                    <input type="text" id="name" required>
+                </div>
+                <div class="form-group">
+                    <label>Passport/ID:</label>
+                    <input type="text" id="passport" required>
+                </div>
+                <div class="form-group">
+                    <label>Phone Number:</label>
+                    <input type="tel" id="phone" required>
+                </div>
+                <div class="form-group">
+                    <label>Emergency Contact:</label>
+                    <input type="tel" id="emergency" required>
+                </div>
+                <div class="form-group">
+                    <label>Travel Itinerary:</label>
+                    <textarea id="itinerary" rows="3" placeholder="Describe your travel plans..."></textarea>
+                </div>
+                <button type="submit" class="btn">Register & Get Digital ID</button>
+            </form>
+            <div id="registerResult"></div>
+        </div>
+
+        <div id="track" class="section">
+            <h2>Location Tracking</h2>
+            <div class="form-group">
+                <label>Tourist ID:</label>
+                <input type="text" id="trackId" placeholder="Enter your digital ID">
+            </div>
+            <button onclick="getCurrentLocation()" class="btn">Share Current Location</button>
+            <div id="locationResult"></div>
+        </div>
+
+        <div id="panic" class="section">
+            <h2>🚨 Emergency Panic Button</h2>
+            <div class="form-group">
+                <label>Tourist ID:</label>
+                <input type="text" id="panicId" placeholder="Enter your digital ID">
+            </div>
+            <div class="form-group">
+                <label>Emergency Message (Optional):</label>
+                <textarea id="panicMessage" rows="2" placeholder="Describe the emergency..."></textarea>
+            </div>
+            <button onclick="triggerPanic()" class="btn" style="background: #dc3545;">🚨 SEND EMERGENCY ALERT</button>
+            <div id="panicResult"></div>
+        </div>
+    </div>
+
+    <script>
+        function showSection(sectionId) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.getElementById(sectionId).classList.add('active');
+        }
+
+        document.getElementById('registerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const formData = {
+                name: document.getElementById('name').value,
+                passport: document.getElementById('passport').value,
+                phone: document.getElementById('phone').value,
+                emergency_contact: document.getElementById('emergency').value,
+                itinerary: document.getElementById('itinerary').value
+            };
+
+            try {
+                const response = await fetch('/api/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(formData)
+                });
+                const result = await response.json();
+                document.getElementById('registerResult').innerHTML = `
+                    <div class="alert alert-success">
+                        <strong>Registration Successful!</strong><br>
+                        Digital ID: <strong>${result.tourist_id}</strong><br>
+                        Safety Score: <strong>${result.safety_score}/100</strong>
+                    </div>
+                `;
+            } catch (error) {
+                document.getElementById('registerResult').innerHTML = `
+                    <div class="alert alert-danger">Registration failed. Please try again.</div>
+                `;
+            }
+        });
+
+        function getCurrentLocation() {
+            const touristId = document.getElementById('trackId').value;
+            if (!touristId) {
+                alert('Please enter your Tourist ID');
+                return;
+            }
+
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(async (position) => {
+                    const locationData = {
+                        tourist_id: touristId,
+                        lat: position.coords.latitude,
+                        lng: position.coords.longitude
+                    };
+
+                    try {
+                        const response = await fetch('/api/location', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(locationData)
+                        });
+                        const result = await response.json();
+                        
+                        let alertsHtml = '';
+                        if (result.alerts && result.alerts.length > 0) {
+                            alertsHtml = result.alerts.map(alert => 
+                                `<div class="alert alert-danger">⚠️ ${alert.message}</div>`
+                            ).join('');
+                        }
+
+                        document.getElementById('locationResult').innerHTML = `
+                            <div class="alert alert-success">
+                                Location updated successfully!<br>
+                                Coordinates: ${position.coords.latitude.toFixed(6)}, ${position.coords.longitude.toFixed(6)}
+                            </div>
+                            ${alertsHtml}
+                        `;
+                    } catch (error) {
+                        document.getElementById('locationResult').innerHTML = `
+                            <div class="alert alert-danger">Failed to update location.</div>
+                        `;
+                    }
+                });
+            } else {
+                alert('Geolocation is not supported by this browser.');
+            }
+        }
+
+        function triggerPanic() {
+            const touristId = document.getElementById('panicId').value;
+            const message = document.getElementById('panicMessage').value;
+            
+            if (!touristId) {
+                alert('Please enter your Tourist ID');
+                return;
+            }
+
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(async (position) => {
+                    const panicData = {
+                        tourist_id: touristId,
+                        lat: position.coords.latitude,
+                        lng: position.coords.longitude,
+                        message: message || 'Emergency assistance needed'
+                    };
+
+                    try {
+                        const response = await fetch('/api/panic', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(panicData)
+                        });
+                        const result = await response.json();
+                        
+                        document.getElementById('panicResult').innerHTML = `
+                            <div class="alert alert-success">
+                                <strong>🚨 EMERGENCY ALERT SENT!</strong><br>
+                                Incident ID: ${result.incident_id}<br>
+                                ${result.message}
+                            </div>
+                        `;
+                    } catch (error) {
+                        document.getElementById('panicResult').innerHTML = `
+                            <div class="alert alert-danger">Failed to send emergency alert.</div>
+                        `;
+                    }
+                });
+            }
+        }
+    </script>
+</body>
+</html>

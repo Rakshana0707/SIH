@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tourist Safety Mobile App</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f8f9fa; }
+        .mobile-container { max-width: 375px; margin: 0 auto; background: white; min-height: 100vh; box-shadow: 0 0 20px rgba(0,0,0,0.1); }
+        .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; text-align: center; }
+        .status-bar { display: flex; justify-content: space-between; align-items: center; padding: 15px 20px; background: #e9ecef; }
+        .safety-score { background: #28a745; color: white; padding: 5px 10px; border-radius: 15px; font-weight: bold; }
+        .nav-tabs { display: flex; background: white; border-bottom: 1px solid #dee2e6; }
+        .nav-tab { flex: 1; padding: 15px; text-align: center; border: none; background: none; cursor: pointer; font-weight: 500; }
+        .nav-tab.active { background: #667eea; color: white; }
+        .tab-content { display: none; padding: 20px; }
+        .tab-content.active { display: block; }
+        .feature-card { background: white; border-radius: 10px; padding: 20px; margin-bottom: 15px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .panic-button { width: 150px; height: 150px; border-radius: 50%; background: linear-gradient(135deg, #dc3545 0%, #c82333 100%); border: none; color: white; font-size: 18px; font-weight: bold; margin: 20px auto; display: block; cursor: pointer; box-shadow: 0 4px 15px rgba(220,53,69,0.3); }
+        .panic-button:active { transform: scale(0.95); }
+        .location-btn { width: 100%; padding: 15px; background: #28a745; color: white; border: none; border-radius: 8px; font-size: 16px; cursor: pointer; margin-bottom: 10px; }
+        .alert { padding: 12px; border-radius: 8px; margin-bottom: 15px; }
+        .alert-danger { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .alert-success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .alert-warning { background: #fff3cd; color: #856404; border: 1px solid #ffeaa7; }
+        .contact-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #eee; }
+        .language-selector { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; margin-bottom: 15px; }
+        .tracking-toggle { display: flex; align-items: center; justify-content: space-between; padding: 15px 0; }
+        .toggle-switch { position: relative; width: 50px; height: 25px; background: #ccc; border-radius: 25px; cursor: pointer; }
+        .toggle-switch.active { background: #28a745; }
+        .toggle-slider { position: absolute; top: 2px; left: 2px; width: 21px; height: 21px; background: white; border-radius: 50%; transition: 0.3s; }
+        .toggle-switch.active .toggle-slider { transform: translateX(25px); }
+    </style>
+</head>
+<body>
+    <div class="mobile-container">
+        <div class="header">
+            <h1>🛡️ Tourist Safety</h1>
+            <p>Stay Safe, Travel Smart</p>
+        </div>
+
+        <div class="status-bar">
+            <div>
+                <strong>Status:</strong> <span id="connectionStatus">Connected</span>
+            </div>
+            <div class="safety-score" id="safetyScore">Score: 85</div>
+        </div>
+
+        <div class="nav-tabs">
+            <button class="nav-tab active" onclick="showTab('home', this)">🏠 Home</button>
+            <button class="nav-tab" onclick="showTab('emergency', this)">🚨 Emergency</button>
+            <button class="nav-tab" onclick="showTab('settings', this)">⚙️ Settings</button>
+        </div>
+
+        <div id="home" class="tab-content active">
+            <div class="feature-card">
+                <h3>📍 Location Services</h3>
+                <button class="location-btn" onclick="shareLocation()">Share Current Location</button>
+                <div class="tracking-toggle">
+                    <span>Real-time Tracking</span>
+                    <div class="toggle-switch" id="trackingToggle" onclick="toggleTracking()">
+                        <div class="toggle-slider"></div>
+                    </div>
+                </div>
+                <div id="locationStatus"></div>
+            </div>
+
+            <div class="feature-card">
+                <h3>⚠️ Zone Alerts</h3>
+                <div id="zoneAlerts">
+                    <div class="alert alert-success">✅ You are in a safe zone</div>
+                </div>
+            </div>
+
+            <div class="feature-card">
+                <h3>📱 Quick Actions</h3>
+                <button class="location-btn" onclick="checkItinerary()">📋 View Itinerary</button>
+                <button class="location-btn" onclick="findNearbyHelp()" style="background: #17a2b8;">🏥 Find Nearby Help</button>
+            </div>
+        </div>
+
+        <div id="emergency" class="tab-content">
+            <div class="feature-card" style="text-align: center;">
+                <h3>🚨 Emergency Services</h3>
+                <p style="margin-bottom: 20px;">Press and hold the panic button for 3 seconds</p>
+                
+                <button class="panic-button" onmousedown="startPanic()" onmouseup="cancelPanic()" ontouchstart="startPanic()" ontouchend="cancelPanic()">
+                    🚨<br>PANIC<br>BUTTON
+                </button>
+                
+                <div id="panicCountdown"></div>
+                <div id="emergencyStatus"></div>
+            </div>
+
+            <div class="feature-card">
+                <h3>📞 Emergency Contacts</h3>
+                <div class="contact-item">
+                    <span>🚔 Local Police</span>
+                    <button onclick="callEmergency('100')" style="background: #dc3545; color: white; border: none; padding: 8px 15px; border-radius: 5px;">Call 100</button>
+                </div>
+                <div class="contact-item">
+                    <span>🚑 Medical Emergency</span>
+                    <button onclick="callEmergency('108')" style="background: #dc3545; color: white; border: none; padding: 8px 15px; border-radius: 5px;">Call 108</button>
+                </div>
+                <div class="contact-item">
+                    <span>👨‍👩‍👧‍👦 Family Contact</span>
+                    <button onclick="callEmergency('family')" style="background: #28a745; color: white; border: none; padding: 8px 15px; border-radius: 5px;">Call Family</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="settings" class="tab-content">
+            <div class="feature-card">
+                <h3>🌍 Language Settings</h3>
+                <select class="language-selector" id="languageSelect" onchange="changeLanguage()">
+                    <option value="en">English</option>
+                    <option value="hi">हिंदी (Hindi)</option>
+                    <option value="as">অসমীয়া (Assamese)</option>
+                    <option value="bn">বাংলা (Bengali)</option>
+                    <option value="te">తెలుగు (Telugu)</option>
+                    <option value="ta">தமிழ் (Tamil)</option>
+                    <option value="ml">മലയാളം (Malayalam)</option>
+                    <option value="kn">ಕನ್ನಡ (Kannada)</option>
+                    <option value="gu">ગુજરાતી (Gujarati)</option>
+                    <option value="mr">मराठी (Marathi)</option>
+                </select>
+            </div>
+
+            <div class="feature-card">
+                <h3>🔒 Privacy Settings</h3>
+                <div class="tracking-toggle">
+                    <span>Share location with family</span>
+                    <div class="toggle-switch active">
+                        <div class="toggle-slider"></div>
+                    </div>
+                </div>
+                <div class="tracking-toggle">
+                    <span>Allow police tracking</span>
+                    <div class="toggle-switch active">
+                        <div class="toggle-slider"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="feature-card">
+                <h3>ℹ️ Tourist Information</h3>
+                <div style="font-size: 14px; line-height: 1.6;">
+                    <p><strong>Digital ID:</strong> <span id="touristId">TST-ABC123DEF456</span></p>
+                    <p><strong>Valid Until:</strong> <span id="validUntil">2024-02-15</span></p>
+                    <p><strong>Emergency Contact:</strong> +91-8122089700</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let panicTimer = null;
+        let panicCountdown = 0;
+        let isTracking = false;
+        let currentLanguage = 'en';
+
+        // Translation dictionary
+        const translations = {
+            en: {
+                title: "🛡️ Tourist Safety",
+                subtitle: "Stay Safe, Travel Smart",
+                status: "Status:",
+                connected: "Connected",
+                checking: "Checking...",
+                score: "Score:",
+                home: "🏠 Home",
+                emergency: "🚨 Emergency",
+                settings: "⚙️ Settings",
+                locationServices: "📍 Location Services",
+                shareLocation: "Share Current Location",
+                realTimeTracking: "Real-time Tracking",
+                zoneAlerts: "⚠️ Zone Alerts",
+                safeZone: "✅ You are in a safe zone",
+                mediumRisk: "⚠️ Entering medium risk zone: Dense Forest Area",
+                quickActions: "📱 Quick Actions",
+                viewItinerary: "📋 View Itinerary",
+                findNearbyHelp: "🏥 Find Nearby Help",
+                emergencyServices: "🚨 Emergency Services",
+                panicInstructions: "Press and hold the panic button for 3 seconds",
+                panicButton: "🚨<br>PANIC<br>BUTTON",
+                emergencyContacts: "📞 Emergency Contacts",
+                localPolice: "🚔 Local Police",
+                medicalEmergency: "🚑 Medical Emergency",
+                familyContact: "👨‍👩‍👧‍👦 Family Contact",
+                languageSettings: "🌍 Language Settings",
+                privacySettings: "🔒 Privacy Settings",
+                shareWithFamily: "Share location with family",
+                allowPoliceTracking: "Allow police tracking",
+                touristInfo: "ℹ️ Tourist Information",
+                digitalId: "Digital ID:",
+                validUntil: "Valid Until:",
+                emergencyContact: "Emergency Contact:",
+                locationShared: "📍 Location shared to WhatsApp!",
+                releasingIn: "Releasing in",
+                seconds: "seconds...",
+                releaseToCancel: "Release button to cancel",
+                emergencyAlertSent: "🚨 EMERGENCY ALERT SENT!",
+                policeNotified: "Police and emergency contacts notified",
+                helpOnWay: "✅ Help is on the way!",
+                policeDispatched: "Nearest police unit dispatched",
+                eta: "ETA: 8-12 minutes",
+                location: "Location:",
+                itineraryTitle: "📋 Your Itinerary:",
+                itineraryDay1: "• Day 1: Guwahati City Tour",
+                itineraryDay2: "• Day 2: Kaziranga National Park",
+                itineraryDay3: "• Day 3: Shillong Hills",
+                itineraryDay4: "• Day 4: Departure",
+                nearbyHelpTitle: "🏥 Nearby Help:",
+                cityHospital: "• City Hospital - 2.3 km",
+                policeStation: "• Police Station - 1.8 km",
+                touristHelpCenter: "• Tourist Help Center - 0.9 km",
+                callingFamily: "Calling emergency contact: +91-9876543210",
+                callingEmergency: "Calling emergency services:",
+                languageChanged: "Language changed to:",
+                whatsappMessage: `🛡️ Tourist Safety Alert 🛡️
+                    
+📍 My Current Location:
+Latitude: {lat}
+Longitude: {lng}
+
+🔗 View on Map: https://www.google.com/maps?q={lat},{lng}
+
+👤 Tourist ID: TST-ABC123DEF456
+⏰ Shared at: {time}
+
+This is my current location for safety purposes.`
+            },
+            hi: {
+                title: "🛡️ पर्यटक सुरक्षा",
+                subtitle: "सुरक्षित रहें, स्मार्ट यात्रा करें",
+                status: "स्थिति:",
+                connected: "जुड़ा हुआ",
+                checking: "जांच रहे हैं...",
+                score: "स्कोर:",
+                home: "🏠 होम",
+                emergency: "🚨 आपातकाल",
+                settings: "⚙️ सेटिंग्स",
+                locationServices: "📍 स्थान सेवाएं",
+                shareLocation: "वर्तमान स्थान साझा करें",
+                realTimeTracking: "वास्तविक समय ट्रैकिंग",
+                zoneAlerts: "⚠️ क्षेत्र अलर्ट",
+                safeZone: "✅ आप एक सुरक्षित क्षेत्र में हैं",
+                mediumRisk: "⚠️ मध्यम जोखिम क्षेत्र में प्रवेश: घने वन क्षेत्र",
+                quickActions: "📱 त्वरित कार्य",
+                viewItinerary: "📋 यात्रा कार्यक्रम देखें",
+                findNearbyHelp: "🏥 पास की सहायता खोजें",
+                emergencyServices: "🚨 आपातकालीन सेवाएं",
+                panicInstructions: "पैनिक बटन को 3 सेकंड तक दबाकर रखें",
+                panicButton: "🚨<br>पैनिक<br>बटन",
+                emergencyContacts: "📞 आपातकालीन संपर्क",
+                localPolice: "🚔 स्थानीय पुलिस",
+                medicalEmergency: "🚑 चिकित्सा आपातकाल",
+                familyContact: "👨‍👩‍👧‍👦 पारिवारिक संपर्क",
+                languageSettings: "🌍 भाषा सेटिंग्स",
+                privacySettings: "🔒 गोपनीयता सेटिंग्स",
+                shareWithFamily: "परिवार के साथ स्थान साझा करें",
+                allowPoliceTracking: "पुलिस ट्रैकिंग की अनुमति दें",
+                touristInfo: "ℹ️ पर्यटक जानकारी",
+                digitalId: "डिजिटल आईडी:",
+                validUntil: "तक वैध:",
+                emergencyContact: "आपातकालीन संपर्क:",
+                locationShared: "📍 व्हाट्सऐप पर स्थान साझा किया गया!",
+                releasingIn: "में छोड़ा जाएगा",
+                seconds: "सेकंड...",
+                releaseToCancel: "रद्द करने के लिए बटन छोड़ें",
+                emergencyAlertSent: "🚨 आपातकालीन अलर्ट भेजा गया!",
+                policeNotified: "पुलिस और आपातकालीन संपर्कों को सूचित किया गया",
+                helpOnWay: "✅ सहायता रास्ते में है!",
+                policeDispatched: "निकटतम पुलिस यूनिट भेजी गई",
+                eta: "अनुमानित समय: 8-12 मिनट",
+                location: "स्थान:",
+                whatsappMessage: `🛡️ पर्यटक सुरक्षा अलर्ट 🛡️
+                    
+📍 मेरा वर्तमान स्थान:
+अक्षांश: {lat}
+देशांतर: {lng}
+
+🔗 मानचित्र पर देखें: https://www.google.com/maps?q={lat},{lng}
+
+👤 पर्यटक आईडी: TST-ABC123DEF456
+⏰ साझा किया गया: {time}
+
+यह सुरक्षा उद्देश्यों के लिए मेरा वर्तमान स्थान है।`
+            },
+            ta: {
+                title: "🛡️ சுற்றுலாப் பாதுகாப்பு",
+                subtitle: "பாதுகாப்பாக இருங்கள், புத்திசாலியாக பயணம் செய்யுங்கள்",
+                status: "நிலைமை:",
+                connected: "இணைக்கப்பட்டது",
+                checking: "சரிபார்த்துக்கொண்டிருக்கிறது...",
+                score: "மதிப்பெண்:",
+                home: "🏠 முகப்பு",
+                emergency: "🚨 அவசரநிலை",
+                settings: "⚙️ அமைப்புகள்",
+                locationServices: "📍 இடச் சேவைகள்",
+                shareLocation: "தற்போதைய இடத்தைப் பகிரவும்",
+                realTimeTracking: "நிகழ்நேர கண்காணிப்பு",
+                zoneAlerts: "⚠️ மண்டல எச்சரிக்கைகள்",
+                safeZone: "✅ நீங்கள் பாதுகாப்பான பகுதியில் இருக்கிறீர்கள்",
+                mediumRisk: "⚠️ நடுத்தர ஆபத்து மண்டலத்தில் நுழைகிறது: அடர்ந்த வன பகுதி",
+                quickActions: "📱 விரைவு செயல்கள்",
+                viewItinerary: "📋 பயணத் திட்டத்தைக் காண்க",
+                findNearbyHelp: "🏥 அருகிலுள்ள உதவியைக் கண்டறியவும்",
+                emergencyServices: "🚨 அவசர சேவைகள்",
+                panicInstructions: "பேனிக் பட்டனை 3 வினாடிகள் அழுத்திப் பிடிக்கவும்",
+                panicButton: "🚨<br>பேனிக்<br>பட்டன்",
+                emergencyContacts: "📞 அவசர தொடர்புகள்",
+                localPolice: "🚔 உள்ளூர் காவல்துறை",
+                medicalEmergency: "🚑 மருத்துவ அவசரநிலை",
+                familyContact: "👨‍👩‍👧‍👦 குடும்ப தொடர்பு",
+                languageSettings: "🌍 மொழி அமைப்புகள்",
+                privacySettings: "🔒 தனியுரிமை அமைப்புகள்",
+                shareWithFamily: "குடும்பத்துடன் இடத்தைப் பகிரவும்",
+                allowPoliceTracking: "காவல்துறை கண்காணிப்பை அனுமதிக்கவும்",
+                touristInfo: "ℹ️ சுற்றுலா தகவல்",
+                digitalId: "டிஜிட்டல் ஐடி:",
+                validUntil: "வரை செல்லுபடியாகும்:",
+                emergencyContact: "அவசர தொடர்பு:",
+                locationShared: "📍 இடம் WhatsApp இல் பகிரப்பட்டது!",
+                releasingIn: "இல் வெளியிடப்படும்",
+                seconds: "வினாடிகள்...",
+                releaseToCancel: "ரத்து செய்ய பட்டனை விடுங்கள்",
+                emergencyAlertSent: "🚨 அவசர எச்சரிக்கை அனுப்பப்பட்டது!",
+                policeNotified: "காவல்துறை மற்றும் அவசர தொடர்புகளுக்கு அறிவிக்கப்பட்டது",
+                helpOnWay: "✅ உதவி வழியில் உள்ளது!",
+                policeDispatched: "அருகிலுள்ள காவல் பிரிவு அனுப்பப்பட்டது",
+                eta: "எதிர்பார்க்கப்படும் நேரம்: 8-12 நிமிடங்கள்",
+                location: "இடம்:",
+                whatsappMessage: `🛡️ சுற்றுலாப் பாதுகாப்பு எச்சரிக்கை 🛡️
+                    
+📍 எனது தற்போதைய இடம்:
+அட்சரேகை: {lat}
+தீர்க்கரேகை: {lng}
+
+🔗 வரைபடத்தில் காண்க: https://www.google.com/maps?q={lat},{lng}
+
+👤 சுற்றுலா ஐடி: TST-ABC123DEF456
+⏰ பகிரப்பட்ட நேரம்: {time}
+
+இது பாதுகாப்பு நோக்கங்களுக்காக எனது தற்போதைய இடம்.`
+            }
+        };
+
+        function showTab(tabName, element) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.nav-tab').forEach(tab => tab.classList.remove('active'));
+            
+            document.getElementById(tabName).classList.add('active');
+            element.classList.add('active');
+        }
+
+        function shareLocation() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition((position) => {
+                    const lat = position.coords.latitude;
+                    const lng = position.coords.longitude;
+                    
+                    const locationData = {
+                        tourist_id: 'TST-ABC123DEF456',
+                        lat: lat,
+                        lng: lng
+                    };
+
+                    // Create WhatsApp message with location
+                    const t = translations[currentLanguage];
+                    const message = t.whatsappMessage
+                        .replace(/{lat}/g, lat.toFixed(6))
+                        .replace(/{lng}/g, lng.toFixed(6))
+                        .replace(/{time}/g, new Date().toLocaleString());
+
+                    // Create WhatsApp URL with specific number
+                    const whatsappUrl = `https://wa.me/917418772834?text=${encodeURIComponent(message)}`;
+                    
+                    // Open WhatsApp
+                    window.open(whatsappUrl, '_blank');
+
+                    // Update UI
+                    const t2 = translations[currentLanguage];
+                    document.getElementById('locationStatus').innerHTML = `
+                        <div class="alert alert-success">
+                            ${t2.locationShared}<br>
+                            <small>Lat: ${lat.toFixed(6)}, Lng: ${lng.toFixed(6)}</small>
+                        </div>
+                    `;
+
+                    // Simulate zone check
+                    setTimeout(() => {
+                        const t3 = translations[currentLanguage];
+                        const alerts = Math.random() > 0.7 ? [
+                            `<div class="alert alert-warning">${t3.mediumRisk}</div>`
+                        ] : [`<div class="alert alert-success">${t3.safeZone}</div>`];
+                        
+                        document.getElementById('zoneAlerts').innerHTML = alerts.join('');
+                    }, 1000);
+                });
+            } else {
+                alert('Geolocation is not supported by this browser.');
+            }
+        }
+
+        function toggleTracking() {
+            const toggle = document.getElementById('trackingToggle');
+            isTracking = !isTracking;
+            
+            if (isTracking) {
+                toggle.classList.add('active');
+                // Start continuous tracking
+                setInterval(shareLocation, 60000); // Every minute
+            } else {
+                toggle.classList.remove('active');
+            }
+        }
+
+        function startPanic() {
+            const t = translations[currentLanguage];
+            panicCountdown = 3;
+            document.getElementById('panicCountdown').innerHTML = `
+                <div class="alert alert-warning">
+                    <strong>${t.releasingIn} ${panicCountdown} ${t.seconds}</strong><br>
+                    ${t.releaseToCancel}
+                </div>
+            `;
+            
+            panicTimer = setInterval(() => {
+                panicCountdown--;
+                if (panicCountdown > 0) {
+                    document.getElementById('panicCountdown').innerHTML = `
+                        <div class="alert alert-warning">
+                            <strong>${t.releasingIn} ${panicCountdown} ${t.seconds}</strong><br>
+                            ${t.releaseToCancel}
+                        </div>
+                    `;
+                } else {
+                    triggerEmergency();
+                }
+            }, 1000);
+        }
+
+        function cancelPanic() {
+            if (panicTimer) {
+                clearInterval(panicTimer);
+                panicTimer = null;
+                document.getElementById('panicCountdown').innerHTML = '';
+            }
+        }
+
+        function triggerEmergency() {
+            clearInterval(panicTimer);
+            const t = translations[currentLanguage];
+            
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition((position) => {
+                    const lat = position.coords.latitude;
+                    const lng = position.coords.longitude;
+                    
+                    // Show emergency options to user
+                    document.getElementById('emergencyStatus').innerHTML = `
+                        <div class="alert alert-danger">
+                            <strong>${t.emergencyAlertSent}</strong><br>
+                            <small>${t.location} ${lat.toFixed(6)}, ${lng.toFixed(6)}</small>
+                        </div>
+                        <div style="margin-top: 15px;">
+                            <button onclick="callPolice()" style="width: 100%; padding: 15px; background: #dc3545; color: white; border: none; border-radius: 8px; font-size: 16px; cursor: pointer;">
+                                🚨 START EMERGENCY PROTOCOL
+                            </button>
+                            <p style="text-align: center; margin-top: 10px; font-size: 14px; color: #666;">
+                                Will call Police (100) + Send SMS to Admin
+                            </p>
+                        </div>
+                    `;
+                });
+            } else {
+                // If no location
+                document.getElementById('emergencyStatus').innerHTML = `
+                    <div class="alert alert-danger">
+                        <strong>${t.emergencyAlertSent}</strong><br>
+                        Location unavailable
+                    </div>
+                    <div style="margin-top: 15px;">
+                        <button onclick="callPolice()" style="width: 100%; padding: 15px; background: #dc3545; color: white; border: none; border-radius: 8px; font-size: 16px; cursor: pointer;">
+                            🚨 START EMERGENCY PROTOCOL
+                        </button>
+                        <p style="text-align: center; margin-top: 10px; font-size: 14px; color: #666;">
+                            Will call Police (100) + Send SMS to Admin
+                        </p>
+                    </div>
+                `;
+            }
+            
+            document.getElementById('panicCountdown').innerHTML = '';
+        }
+
+        function callPolice() {
+            // Direct call to police
+            window.open('tel:100', '_self');
+            
+            // Show status that call was initiated
+            document.getElementById('emergencyStatus').innerHTML += `
+                <div class="alert alert-warning" style="margin-top: 10px;">
+                    📞 Police call initiated...<br>
+                    📱 SMS to admin will open in 5 seconds
+                </div>
+            `;
+            
+            // Get location for SMS
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition((position) => {
+                    // Automatically send SMS after 5 seconds
+                    setTimeout(() => {
+                        sendEmergencySMS(position.coords.latitude, position.coords.longitude);
+                    }, 5000);
+                }, () => {
+                    // If location fails, still send SMS without location
+                    setTimeout(() => {
+                        sendEmergencySMS(null, null);
+                    }, 5000);
+                });
+            } else {
+                // No geolocation support, send SMS without location
+                setTimeout(() => {
+                    sendEmergencySMS(null, null);
+                }, 5000);
+            }
+        }
+
+        function sendEmergencySMS(lat, lng) {
+            const locationText = lat && lng ? 
+                `Location: ${lat.toFixed(6)}, ${lng.toFixed(6)}\nMaps: https://www.google.com/maps?q=${lat},${lng}` : 
+                'Location: Unable to determine';
+                
+            const emergencySMS = `🚨 EMERGENCY PANIC ALERT 🚨
+
+Tourist ID: TST-ABC123DEF456
+${locationText}
+Time: ${new Date().toLocaleString()}
+
+IMMEDIATE ASSISTANCE REQUIRED!`;
+            
+            // Send SMS to admin
+            window.open(`sms:+917418772834?body=${encodeURIComponent(emergencySMS)}`, '_self');
+            
+            // Update status
+            document.getElementById('emergencyStatus').innerHTML += `
+                <div class="alert alert-success" style="margin-top: 10px;">
+                    ✅ SMS sent to admin (+91-7418772834)<br>
+                    Both emergency contacts initiated!
+                </div>
+            `;
+        }
+
+        function callEmergency(number) {
+            const t = translations[currentLanguage];
+            if (number === 'family') {
+                // Make actual call to 7418772834
+                window.location.href = 'tel:+917418772834';
+            } else {
+                // For police and medical, still show alert as they are system numbers
+                alert(t.callingEmergency + ' ' + number);
+            }
+        }
+
+        function updatePageLanguage(lang) {
+            const t = translations[lang];
+            
+            // Update header
+            document.querySelector('.header h1').textContent = t.title;
+            document.querySelector('.header p').textContent = t.subtitle;
+            
+            // Update status bar
+            document.querySelector('.status-bar div strong').textContent = t.status;
+            document.getElementById('safetyScore').textContent = t.score + ' 85';
+            
+            // Update navigation tabs
+            const navTabs = document.querySelectorAll('.nav-tab');
+            navTabs[0].innerHTML = t.home;
+            navTabs[1].innerHTML = t.emergency;
+            navTabs[2].innerHTML = t.settings;
+            
+            // Update home tab
+            document.querySelector('#home .feature-card:nth-child(1) h3').textContent = t.locationServices;
+            document.querySelector('#home .location-btn').textContent = t.shareLocation;
+            document.querySelector('#home .tracking-toggle span').textContent = t.realTimeTracking;
+            document.querySelector('#home .feature-card:nth-child(2) h3').textContent = t.zoneAlerts;
+            document.querySelector('#home .feature-card:nth-child(3) h3').textContent = t.quickActions;
+            document.querySelector('#home .feature-card:nth-child(3) .location-btn:nth-child(2)').textContent = t.viewItinerary;
+            document.querySelector('#home .feature-card:nth-child(3) .location-btn:nth-child(3)').textContent = t.findNearbyHelp;
+            
+            // Update emergency tab
+            document.querySelector('#emergency .feature-card:nth-child(1) h3').textContent = t.emergencyServices;
+            document.querySelector('#emergency .feature-card:nth-child(1) p').textContent = t.panicInstructions;
+            document.querySelector('.panic-button').innerHTML = t.panicButton;
+            document.querySelector('#emergency .feature-card:nth-child(2) h3').textContent = t.emergencyContacts;
+            
+            const contactItems = document.querySelectorAll('#emergency .contact-item span');
+            contactItems[0].textContent = t.localPolice;
+            contactItems[1].textContent = t.medicalEmergency;
+            contactItems[2].textContent = t.familyContact;
+            
+            // Update settings tab
+            document.querySelector('#settings .feature-card:nth-child(1) h3').textContent = t.languageSettings;
+            document.querySelector('#settings .feature-card:nth-child(2) h3').textContent = t.privacySettings;
+            
+            const privacyToggles = document.querySelectorAll('#settings .tracking-toggle span');
+            privacyToggles[0].textContent = t.shareWithFamily;
+            privacyToggles[1].textContent = t.allowPoliceTracking;
+            
+            document.querySelector('#settings .feature-card:nth-child(3) h3').textContent = t.touristInfo;
+            const infoLabels = document.querySelectorAll('#settings .feature-card:nth-child(3) p strong');
+            infoLabels[0].textContent = t.digitalId;
+            infoLabels[1].textContent = t.validUntil;
+            infoLabels[2].textContent = t.emergencyContact;
+            
+            // Update zone alerts
+            const currentAlert = document.querySelector('#zoneAlerts .alert');
+            if (currentAlert.classList.contains('alert-success')) {
+                currentAlert.textContent = t.safeZone;
+            } else if (currentAlert.classList.contains('alert-warning')) {
+                currentAlert.textContent = t.mediumRisk;
+            }
+        }
+
+        function changeLanguage() {
+            const language = document.getElementById('languageSelect').value;
+            currentLanguage = language;
+            updatePageLanguage(language);
+        }
+
+        function checkItinerary() {
+            const t = translations[currentLanguage];
+            alert(t.itineraryTitle + '\n\n• Day 1: Guwahati City Tour\n• Day 2: Kaziranga National Park\n• Day 3: Shillong Hills\n• Day 4: Departure');
+        }
+
+        function findNearbyHelp() {
+            const t = translations[currentLanguage];
+            alert(t.nearbyHelpTitle + '\n\n• City Hospital - 2.3 km\n• Police Station - 1.8 km\n• Tourist Help Center - 0.9 km');
+        }
+
+        // Simulate real-time updates
+        setInterval(() => {
+            const t = translations[currentLanguage];
+            const status = Math.random() > 0.9 ? t.checking : t.connected;
+            document.getElementById('connectionStatus').textContent = status;
+        }, 5000);
+    </script>
+</body>
+</html>

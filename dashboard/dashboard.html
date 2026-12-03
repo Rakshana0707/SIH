@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tourism Department Dashboard</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f5f5f5; }
+        .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; text-align: center; }
+        .dashboard { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 20px; max-width: 1400px; margin: 0 auto; }
+        .card { background: white; border-radius: 10px; padding: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .card h3 { color: #333; margin-bottom: 15px; border-bottom: 2px solid #667eea; padding-bottom: 10px; }
+        .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-bottom: 20px; }
+        .stat-card { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 8px; text-align: center; }
+        .stat-number { font-size: 2em; font-weight: bold; }
+        .stat-label { font-size: 0.9em; opacity: 0.9; }
+        .tourist-list, .incident-list { max-height: 400px; overflow-y: auto; }
+        .tourist-item, .incident-item { padding: 10px; border-bottom: 1px solid #eee; display: flex; justify-content: between; align-items: center; }
+        .status { padding: 4px 8px; border-radius: 12px; font-size: 0.8em; font-weight: bold; }
+        .status.active { background: #d4edda; color: #155724; }
+        .status.emergency { background: #f8d7da; color: #721c24; }
+        .status.high { background: #f8d7da; color: #721c24; }
+        .status.medium { background: #fff3cd; color: #856404; }
+        .safety-score { font-weight: bold; }
+        .score-high { color: #28a745; }
+        .score-medium { color: #ffc107; }
+        .score-low { color: #dc3545; }
+        .refresh-btn { background: #28a745; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; margin-bottom: 15px; }
+        .map-placeholder { height: 300px; background: #e9ecef; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #6c757d; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🏛️ Tourism Department & Police Dashboard</h1>
+        <p>Real-time Tourist Safety Monitoring System</p>
+    </div>
+
+    <div class="stats">
+        <div class="stat-card">
+            <div class="stat-number" id="totalTourists">0</div>
+            <div class="stat-label">Active Tourists</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number" id="activeIncidents">0</div>
+            <div class="stat-label">Active Incidents</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number" id="avgSafetyScore">0</div>
+            <div class="stat-label">Avg Safety Score</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number" id="highRiskTourists">0</div>
+            <div class="stat-label">High Risk Tourists</div>
+        </div>
+    </div>
+
+    <div class="dashboard">
+        <div class="card">
+            <h3>👥 Active Tourists</h3>
+            <button class="refresh-btn" onclick="loadTourists()">🔄 Refresh Data</button>
+            <div class="tourist-list" id="touristList">
+                <p>Loading tourists...</p>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>🚨 Active Incidents</h3>
+            <button class="refresh-btn" onclick="loadIncidents()">🔄 Refresh Incidents</button>
+            <div class="incident-list" id="incidentList">
+                <p>Loading incidents...</p>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>🗺️ Tourist Heat Map</h3>
+            <div class="map-placeholder">
+                <div>
+                    <p>📍 Interactive Map View</p>
+                    <p style="font-size: 0.9em; margin-top: 10px;">Real-time tourist locations and risk zones</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>📊 Risk Zone Analysis</h3>
+            <div id="riskAnalysis">
+                <div style="margin-bottom: 15px;">
+                    <strong>🔴 High Risk Zones:</strong>
+                    <ul style="margin-left: 20px; margin-top: 5px;">
+                        <li>Border Area - 2 tourists</li>
+                        <li>Mountain Pass - 1 tourist</li>
+                    </ul>
+                </div>
+                <div style="margin-bottom: 15px;">
+                    <strong>🟡 Medium Risk Zones:</strong>
+                    <ul style="margin-left: 20px; margin-top: 5px;">
+                        <li>Dense Forest - 3 tourists</li>
+                    </ul>
+                </div>
+                <div>
+                    <strong>🟢 Safe Zones:</strong>
+                    <ul style="margin-left: 20px; margin-top: 5px;">
+                        <li>City Center - 15 tourists</li>
+                        <li>Tourist Hub - 8 tourists</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:5000/api';
+
+        async function loadTourists() {
+            try {
+                const response = await fetch(`${API_BASE}/dashboard/tourists`);
+                const tourists = await response.json();
+                
+                const touristList = document.getElementById('touristList');
+                
+                if (tourists.length === 0) {
+                    touristList.innerHTML = '<p>No active tourists found.</p>';
+                    return;
+                }
+
+                touristList.innerHTML = tourists.map(tourist => {
+                    const scoreClass = tourist.safety_score >= 70 ? 'score-high' : 
+                                     tourist.safety_score >= 50 ? 'score-medium' : 'score-low';
+                    
+                    return `
+                        <div class="tourist-item">
+                            <div>
+                                <strong>${tourist.name}</strong><br>
+                                <small>ID: ${tourist.id}</small><br>
+                                <small>📞 ${tourist.phone}</small>
+                            </div>
+                            <div style="text-align: right;">
+                                <div class="status ${tourist.status}">${tourist.status.toUpperCase()}</div>
+                                <div class="safety-score ${scoreClass}">Score: ${tourist.safety_score}/100</div>
+                                <small>📍 ${tourist.lat.toFixed(4)}, ${tourist.lng.toFixed(4)}</small>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                // Update stats
+                document.getElementById('totalTourists').textContent = tourists.length;
+                const avgScore = Math.round(tourists.reduce((sum, t) => sum + t.safety_score, 0) / tourists.length);
+                document.getElementById('avgSafetyScore').textContent = avgScore;
+                document.getElementById('highRiskTourists').textContent = tourists.filter(t => t.safety_score < 50).length;
+
+            } catch (error) {
+                document.getElementById('touristList').innerHTML = '<p>Error loading tourist data.</p>';
+            }
+        }
+
+        async function loadIncidents() {
+            try {
+                const response = await fetch(`${API_BASE}/dashboard/incidents`);
+                const incidents = await response.json();
+                
+                const incidentList = document.getElementById('incidentList');
+                
+                if (incidents.length === 0) {
+                    incidentList.innerHTML = '<p>No active incidents.</p>';
+                    document.getElementById('activeIncidents').textContent = '0';
+                    return;
+                }
+
+                incidentList.innerHTML = incidents.map(incident => `
+                    <div class="incident-item">
+                        <div>
+                            <strong>🚨 ${incident.type.toUpperCase()}</strong><br>
+                            <small>Tourist ID: ${incident.tourist_id}</small><br>
+                            <small>📍 ${incident.location}</small><br>
+                            <small>${incident.description}</small>
+                        </div>
+                        <div style="text-align: right;">
+                            <div class="status emergency">ACTIVE</div>
+                            <small>${new Date(incident.created_at).toLocaleString()}</small>
+                        </div>
+                    </div>
+                `).join('');
+
+                document.getElementById('activeIncidents').textContent = incidents.length;
+
+            } catch (error) {
+                document.getElementById('incidentList').innerHTML = '<p>Error loading incident data.</p>';
+            }
+        }
+
+        // Auto-refresh every 30 seconds
+        setInterval(() => {
+            loadTourists();
+            loadIncidents();
+        }, 30000);
+
+        // Initial load
+        loadTourists();
+        loadIncidents();
+    </script>
+</body>
+</html>

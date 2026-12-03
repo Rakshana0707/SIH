@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tourist Safety Mobile App</title>
+    <style>
+        * { 
+            margin: 0; 
+            padding: 0; 
+            box-sizing: border-box; 
+        }
+        
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; 
+            background: #f8f9fa; 
+            overflow-x: hidden;
+        }
+        
+        .mobile-container { 
+            max-width: 375px; 
+            margin: 0 auto; 
+            background: white; 
+            min-height: 100vh; 
+            box-shadow: 0 0 20px rgba(0,0,0,0.1); 
+        }
+        
+        .header { 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+            color: white; 
+            padding: 20px; 
+            text-align: center; 
+        }
+        
+        .status-bar { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            padding: 15px 20px; 
+            background: #e9ecef; 
+        }
+        
+        .safety-score { 
+            background: #28a745; 
+            color: white; 
+            padding: 5px 10px; 
+            border-radius: 15px; 
+            font-weight: bold; 
+        }
+        
+        .nav-tabs { 
+            display: flex; 
+            background: white; 
+            border-bottom: 1px solid #dee2e6; 
+        }
+        
+        .nav-tab { 
+            flex: 1; 
+            padding: 15px; 
+            text-align: center; 
+            border: none; 
+            background: #f8f9fa; 
+            cursor: pointer; 
+            font-weight: 500; 
+            transition: all 0.3s ease;
+        }
+        
+        .nav-tab:hover {
+            background: #e9ecef;
+        }
+        
+        .nav-tab.active { 
+            background: #667eea; 
+            color: white; 
+        }
+        
+        .tab-content { 
+            display: none; 
+            padding: 20px; 
+            animation: fadeIn 0.3s ease;
+        }
+        
+        .tab-content.active { 
+            display: block; 
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .feature-card { 
+            background: white; 
+            border-radius: 10px; 
+            padding: 20px; 
+            margin-bottom: 15px; 
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1); 
+            border: 1px solid #e9ecef;
+        }
+        
+        .panic-button { 
+            width: 150px; 
+            height: 150px; 
+            border-radius: 50%; 
+            background: linear-gradient(135deg, #dc3545 0%, #c82333 100%); 
+            border: none; 
+            color: white; 
+            font-size: 18px; 
+            font-weight: bold; 
+            margin: 20px auto; 
+            display: block; 
+            cursor: pointer; 
+            box-shadow: 0 4px 15px rgba(220,53,69,0.3); 
+            transition: transform 0.1s;
+            user-select: none;
+        }
+        
+        .panic-button:active { 
+            transform: scale(0.95); 
+        }
+        
+        .panic-button.counting { 
+            animation: pulse 0.5s infinite alternate; 
+        }
+        
+        @keyframes pulse {
+            from { background: linear-gradient(135deg, #dc3545 0%, #c82333 100%); }
+            to { background: linear-gradient(135deg, #ff6b6b 0%, #ee5a52 100%); }
+        }
+        
+        .action-btn { 
+            width: 100%; 
+            padding: 15px; 
+            background: #28a745; 
+            color: white; 
+            border: none; 
+            border-radius: 8px; 
+            font-size: 16px; 
+            cursor: pointer; 
+            margin-bottom: 10px; 
+            transition: background 0.2s ease;
+        }
+        
+        .action-btn:hover {
+            background: #218838;
+        }
+        
+        .action-btn.secondary {
+            background: #17a2b8;
+        }
+        
+        .action-btn.secondary:hover {
+            background: #138496;
+        }
+        
+        .alert { 
+            padding: 12px; 
+            border-radius: 8px; 
+            margin-bottom: 15px; 
+        }
+        
+        .alert-danger { 
+            background: #f8d7da; 
+            color: #721c24; 
+            border: 1px solid #f5c6cb; 
+        }
+        
+        .alert-success { 
+            background: #d4edda; 
+            color: #155724; 
+            border: 1px solid #c3e6cb; 
+        }
+        
+        .alert-warning { 
+            background: #fff3cd; 
+            color: #856404; 
+            border: 1px solid #ffeaa7; 
+        }
+        
+        .contact-item { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            padding: 15px 0; 
+            border-bottom: 1px solid #eee; 
+        }
+        
+        .contact-item:last-child {
+            border-bottom: none;
+        }
+        
+        .contact-btn { 
+            background: #dc3545; 
+            color: white; 
+            border: none; 
+            padding: 10px 20px; 
+            border-radius: 5px; 
+            cursor: pointer; 
+            font-weight: 500;
+            transition: background 0.2s ease;
+        }
+        
+        .contact-btn:hover {
+            background: #c82333;
+        }
+        
+        .contact-btn.family { 
+            background: #28a745; 
+        }
+        
+        .contact-btn.family:hover {
+            background: #218838;
+        }
+        
+        .language-selector { 
+            width: 100%; 
+            padding: 12px; 
+            border: 1px solid #ddd; 
+            border-radius: 5px; 
+            margin-bottom: 15px; 
+            font-size: 16px;
+        }
+        
+        .tracking-toggle { 
+            display: flex; 
+            align-items: center; 
+            justify-content: space-between; 
+            padding: 15px 0; 
+        }
+        
+        .toggle-switch { 
+            position: relative; 
+            width: 50px; 
+            height: 25px; 
+            background: #ccc; 
+            border-radius: 25px; 
+            cursor: pointer; 
+            transition: background 0.3s ease;
+        }
+        
+        .toggle-switch.active { 
+            background: #28a745; 
+        }
+        
+        .toggle-slider { 
+            position: absolute; 
+            top: 2px; 
+            left: 2px; 
+            width: 21px; 
+            height: 21px; 
+            background: white; 
+            border-radius: 50%; 
+            transition: transform 0.3s ease; 
+        }
+        
+        .toggle-switch.active .toggle-slider { 
+            transform: translateX(25px); 
+        }
+    </style>
+</head>
+<body>
+    <div class="mobile-container">
+        <div class="header">
+            <h1>🛡️ Tourist Safety</h1>
+            <p>Stay Safe, Travel Smart</p>
+        </div>
+
+        <div class="status-bar">
+            <div>
+                <strong>Status:</strong> <span id="connectionStatus">Connected</span>
+            </div>
+            <div class="safety-score" id="safetyScore">Score: 85</div>
+        </div>
+
+        <div class="nav-tabs">
+            <button class="nav-tab active" data-tab="home">🏠 Home</button>
+            <button class="nav-tab" data-tab="emergency">🚨 Emergency</button>
+            <button class="nav-tab" data-tab="settings">⚙️ Settings</button>
+        </div>
+
+        <!-- HOME TAB -->
+        <div id="home" class="tab-content active">
+            <div class="feature-card">
+                <h3>📍 Location Services</h3>
+                <button class="action-btn" onclick="shareLocation()">Share Current Location</button>
+                <div class="tracking-toggle">
+                    <span>Real-time Tracking</span>
+                    <div class="toggle-switch" id="trackingToggle" onclick="toggleTracking()">
+                        <div class="toggle-slider"></div>
+                    </div>
+                </div>
+                <div id="locationStatus"></div>
+            </div>
+
+            <div class="feature-card">
+                <h3>⚠️ Zone Alerts</h3>
+                <div id="zoneAlerts">
+                    <div class="alert alert-success">✅ You are in a safe zone</div>
+                </div>
+            </div>
+
+            <div class="feature-card">
+                <h3>📱 Quick Actions</h3>
+                <button class="action-btn" onclick="checkItinerary()">📋 View Itinerary</button>
+                <button class="action-btn secondary" onclick="findNearbyHelp()">🏥 Find Nearby Help</button>
+            </div>
+        </div>
+
+        <!-- EMERGENCY TAB -->
+        <div id="emergency" class="tab-content">
+            <div class="feature-card" style="text-align: center;">
+                <h3>🚨 Emergency Services</h3>
+                <p style="margin-bottom: 20px;">Press and hold the panic button for 3 seconds</p>
+                
+                <button class="panic-button" id="panicButton">
+                    🚨<br>PANIC<br>BUTTON
+                </button>
+                
+                <div id="panicCountdown"></div>
+                <div id="emergencyStatus"></div>
+            </div>
+
+            <div class="feature-card">
+                <h3>📞 Emergency Contacts</h3>
+                <div class="contact-item">
+                    <span>🚔 Local Police</span>
+                    <button class="contact-btn" onclick="makeCall('100')">Call 100</button>
+                </div>
+                <div class="contact-item">
+                    <span>🚑 Medical Emergency</span>
+                    <button class="contact-btn" onclick="makeCall('108')">Call 108</button>
+                </div>
+                <div class="contact-item">
+                    <span>👨‍👩‍👧‍👦 Family Contact</span>
+                    <button class="contact-btn family" onclick="makeCall('+917418772834')">Call Family</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- SETTINGS TAB -->
+        <div id="settings" class="tab-content">
+            <div class="feature-card">
+                <h3>🌐 Language Settings</h3>
+                <select class="language-selector" id="languageSelect" onchange="changeLanguage()">
+                    <option value="en">English</option>
+                    <option value="hi">हिंदी (Hindi)</option>
+                    <option value="ta">தமிழ் (Tamil)</option>
+                </select>
+            </div>
+
+            <div class="feature-card">
+                <h3>🔒 Privacy Settings</h3>
+                <div class="tracking-toggle">
+                    <span>Share location with family</span>
+                    <div class="toggle-switch active" onclick="togglePrivacy(this)">
+                        <div class="toggle-slider"></div>
+                    </div>
+                </div>
+                <div class="tracking-toggle">
+                    <span>Allow police tracking</span>
+                    <div class="toggle-switch active" onclick="togglePrivacy(this)">
+                        <div class="toggle-slider"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="feature-card">
+                <h3>ℹ️ Tourist Information</h3>
+                <div style="font-size: 14px; line-height: 1.8;">
+                    <p><strong>Digital ID:</strong> TST-ABC123DEF456</p>
+                    <p><strong>Valid Until:</strong> 2024-02-15</p>
+                    <p><strong>Emergency Contact:</strong> +91-8122089700</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let panicTimer = null;
+        let panicCountdown = 0;
+        let isTracking = false;
+        let currentLanguage = 'en';
+        let isPanicActive = false;
+
+        // Initialize app when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeTabs();
+            initializePanicButton();
+        });
+
+        // Tab functionality
+        function initializeTabs() {
+            const tabs = document.querySelectorAll('.nav-tab');
+            
+            tabs.forEach(tab => {
+                tab.addEventListener('click', function() {
+                    const targetTab = this.getAttribute('data-tab');
+                    switchTab(targetTab, this);
+                });
+            });
+        }
+
+        function switchTab(tabName, activeElement) {
+            // Hide all tab contents
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            
+            // Remove active class from all tabs
+            document.querySelectorAll('.nav-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Show selected tab content
+            const targetContent = document.getElementById(tabName);
+            if (targetContent) {
+                targetContent.classList.add('active');
+            }
+            
+            // Mark selected tab as active
+            if (activeElement) {
+                activeElement.classList.add('active');
+            }
+        }
+
+        // Panic button functionality
+        function initializePanicButton() {
+            const panicBtn = document.getElementById('panicButton');
+            
+            // Mouse events
+            panicBtn.addEventListener('mousedown', startPanic);
+            panicBtn.addEventListener('mouseup', cancelPanic);
+            panicBtn.addEventListener('mouseleave', cancelPanic);
+            
+            // Touch events for mobile
+            panicBtn.addEventListener('touchstart', function(e) {
+                e.preventDefault();
+                startPanic();
+            });
+            panicBtn.addEventListener('touchend', function(e) {
+                e.preventDefault();
+                cancelPanic();
+            });
+        }
+
+        function startPanic() {
+            if (isPanicActive) return;
+            
+            isPanicActive = true;
+            const panicBtn = document.getElementById('panicButton');
+            panicBtn.classList.add('counting');
+            
+            panicCountdown = 3;
+            updatePanicCountdown();
+            
+            panicTimer = setInterval(() => {
+                panicCountdown--;
+                if (panicCountdown > 0) {
+                    updatePanicCountdown();
+                } else {
+                    triggerEmergency();
+                }
+            }, 1000);
+        }
+
+        function cancelPanic() {
+            if (panicTimer) {
+                clearInterval(panicTimer);
+                panicTimer = null;
+                isPanicActive = false;
+                
+                const panicBtn = document.getElementById('panicButton');
+                panicBtn.classList.remove('counting');
+                
+                document.getElementById('panicCountdown').innerHTML = '';
+                document.getElementById('emergencyStatus').innerHTML = '';
+            }
+        }
+
+        function updatePanicCountdown() {
+            document.getElementById('panicCountdown').innerHTML = `
+                <div class="alert alert-warning">
+                    <strong>Releasing in ${panicCountdown} seconds...</strong><br>
+                    Release button to cancel
+                </div>
+            `;
+        }
+
+        function triggerEmergency() {
+            clearInterval(panicTimer);
+            isPanicActive = false;
+            
+            const panicBtn = document.getElementById('panicButton');
+            panicBtn.classList.remove('counting');
+            
+            document.getElementById('panicCountdown').innerHTML = '';
+            document.getElementById('emergencyStatus').innerHTML = `
+                <div class="alert alert-danger">
+                    <strong>🚨 EMERGENCY ALERT TRIGGERED!</strong><br>
+                    <small>Calling police and sending location...</small>
+                </div>
+            `;
+            
+            // Call police automatically after 2 seconds
+            setTimeout(() => {
+                makeCall('100');
+                sendEmergencySMS();
+            }, 2000);
+        }
+
+        // Communication functions
+        function makeCall(number) {
+            try {
+                window.location.href = `tel:${number}`;
+                
+                let serviceName = '';
+                if (number === '100') serviceName = 'Police';
+                else if (number === '108') serviceName = 'Medical Emergency';
+                else if (number.includes('7418772834')) serviceName = 'Family Contact';
+                
+                document.getElementById('emergencyStatus').innerHTML = `
+                    <div class="alert alert-success">
+                        📞 Calling ${serviceName} (${number})...
+                    </div>
+                `;
+            } catch (error) {
+                console.error('Error making call:', error);
+                alert(`Unable to make call to ${number}. Please dial manually.`);
+            }
+        }
+
+        function sendEmergencySMS() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition((position) => {
+                    const lat = position.coords.latitude;
+                    const lng = position.coords.longitude;
+                    
+                    const message = `🚨 EMERGENCY ALERT 🚨
+
+Tourist ID: TST-ABC123DEF456
+Location: ${lat.toFixed(6)}, ${lng.toFixed(6)}
+Maps: https://www.google.com/maps?q=${lat},${lng}
+Time: ${new Date().toLocaleString()}
+
+IMMEDIATE ASSISTANCE REQUIRED!`;
+                    
+                    try {
+                        window.location.href = `sms:+917418772834?body=${encodeURIComponent(message)}`;
+                    } catch (error) {
+                        console.error('Error sending SMS:', error);
+                    }
+                }, () => {
+                    // Location failed, send SMS without location
+                    const message = `🚨 EMERGENCY ALERT 🚨
+
+Tourist ID: TST-ABC123DEF456
+Location: Unable to determine
+Time: ${new Date().toLocaleString()}
+
+IMMEDIATE ASSISTANCE REQUIRED!`;
+                    
+                    try {
+                        window.location.href = `sms:+917418772834?body=${encodeURIComponent(message)}`;
+                    } catch (error) {
+                        console.error('Error sending SMS:', error);
+                    }
+                });
+            }
+        }
+
+        // Location functions
+        function shareLocation() {
+            if (navigator.geolocation) {
+                document.getElementById('locationStatus').innerHTML = `
+                    <div class="alert alert-warning">Getting location...</div>
+                `;
+                
+                navigator.geolocation.getCurrentPosition((position) => {
+                    const lat = position.coords.latitude;
+                    const lng = position.coords.longitude;
+                    
+                    const message = `🛡️ Tourist Safety Location Share
+
+📍 My Current Location:
+Latitude: ${lat.toFixed(6)}
+Longitude: ${lng.toFixed(6)}
+
+🔗 View on Map: https://www.google.com/maps?q=${lat},${lng}
+
+👤 Tourist ID: TST-ABC123DEF456
+⏰ Shared at: ${new Date().toLocaleString()}`;
+                    
+                    const whatsappUrl = `https://wa.me/917418772834?text=${encodeURIComponent(message)}`;
+                    window.open(whatsappUrl, '_blank');
+                    
+                    document.getElementById('locationStatus').innerHTML = `
+                        <div class="alert alert-success">
+                            📍 Location shared successfully!<br>
+                            <small>Lat: ${lat.toFixed(6)}, Lng: ${lng.toFixed(6)}</small>
+                        </div>
+                    `;
+                }, (error) => {
+                    document.getElementById('locationStatus').innerHTML = `
+                        <div class="alert alert-danger">
+                            ❌ Unable to get location: ${error.message}
+                        </div>
+                    `;
+                });
+            } else {
+                document.getElementById('locationStatus').innerHTML = `
+                    <div class="alert alert-danger">
+                        ❌ Geolocation is not supported by this browser
+                    </div>
+                `;
+            }
+        }
+
+        function toggleTracking() {
+            const toggle = document.getElementById('trackingToggle');
+            isTracking = !isTracking;
+            
+            if (isTracking) {
+                toggle.classList.add('active');
+                alert('Real-time tracking enabled');
+            } else {
+                toggle.classList.remove('active');
+                alert('Real-time tracking disabled');
+            }
+        }
+
+        function togglePrivacy(element) {
+            element.classList.toggle('active');
+        }
+
+        // Utility functions
+        function checkItinerary() {
+            alert(`📋 Your Itinerary:
+
+• Day 1: Guwahati City Tour
+• Day 2: Kaziranga National Park  
+• Day 3: Shillong Hills
+• Day 4: Departure`);
+        }
+
+        function findNearbyHelp() {
+            alert(`🏥 Nearby Help:
+
+• City Hospital - 2.3 km
+• Police Station - 1.8 km  
+• Tourist Help Center - 0.9 km`);
+        }
+
+        function changeLanguage() {
+            const language = document.getElementById('languageSelect').value;
+            currentLanguage = language;
+            alert(`Language changed to: ${language}`);
+        }
+
+        // Simulate connection status updates
+        setInterval(() => {
+            const status = Math.random() > 0.9 ? 'Checking...' : 'Connected';
+            document.getElementById('connectionStatus').textContent = status;
+        }, 5000);
+    </script>
+</body>
+</html>
